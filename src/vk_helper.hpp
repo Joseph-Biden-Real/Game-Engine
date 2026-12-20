@@ -9,7 +9,7 @@
 
 // forward declaration
 namespace shape{
-    struct Cube;
+    struct Shape;
 };
 
 namespace vkhelper{
@@ -108,7 +108,7 @@ namespace vkhelper{
     void cleanup();
     
     // main loop that the window does
-    void main_loop(shape::Cube& cube);
+    void main_loop(std::vector<shape::Shape>& shapes);
 
     // create the vulkan instance
     void create_instance();
@@ -147,13 +147,13 @@ namespace vkhelper{
     void create_vertex_buffer();
     void create_command_buffers();
     void create_sync_object();
-    void draw_frame(shape::Cube& cube);
-    void record_command_buffer(VkCommandBuffer command_buffer, uint32_t image_index, shape::Cube& cube);
+    void draw_frame(std::vector<shape::Shape>& shapes);
+    void record_command_buffer(VkCommandBuffer command_buffer, uint32_t image_index, std::vector<shape::Shape>& shapes);
 
     // this is the camera is location / where it is looking
     glm::mat4 get_view_matrix(glm::vec3& camera_position, glm::vec3& camera_target, glm::vec3 up);
 
-    glm::mat4 get_projection_matrx();
+    glm::mat4 get_projection_matrix();
     void set_camera(glm::vec3 camera_position_, glm::vec3 camera_target_, glm::vec3 up_);
 
     // this recreates the vertex buffer so that changes to global vertex list can be rendered

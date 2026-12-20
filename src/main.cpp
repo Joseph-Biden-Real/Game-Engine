@@ -30,15 +30,63 @@ int main() {
         create_image_views();
         create_depth_resources();
         create_render_pass();
-        create_graphics_pipeline("C:\\Game-Engine\\built_shaders\\vert.spv", "C:\\Game-Engine\\built_shaders\\frag.spv");
-        create_framebuffers();
+        create_graphics_pipeline(
+            "C:\\Game-Engine\\built_shaders\\vert.spv", "C:\\Game-Engine\\built_shaders\\frag.spv"
+        );        create_framebuffers();
         create_command_pool();
 
-        Cube cube;
-        cube.position = glm::vec3(0.0f, 0.0f, 0.0f);
-        cube.rotation = glm::vec3(0.0f);
-        cube.scale    = glm::vec3(1.0f);
-        cube.add(vertices);
+        // craete shapes
+        vector<Shape> shapes;
+
+        // pyramid
+        Shape pyramid;
+        pyramid.set(
+            {
+                // front
+                { -1, -1,  1 },
+                {  1, -1,  1 },
+                {  0,  1,  0 },
+
+                // right
+                {  1, -1,  1 },
+                {  1, -1, -1 },
+                {  0,  1,  0 },
+
+                // back
+                {  1, -1, -1 },
+                { -1, -1, -1 },
+                {  0,  1,  0 },
+
+                // left
+                { -1, -1, -1 },
+                { -1, -1,  1 },
+                {  0,  1,  0 },
+
+                // bottom
+                { -1, -1, -1 },
+                {  1, -1, -1 },
+                {  1, -1,  1 },
+
+                { -1, -1, -1 },
+                {  1, -1,  1 },
+                { -1, -1,  1 }
+            },
+            {
+                { 1, 0, 0 },
+                { 0, 1, 0 },
+                { 0, 0, 1 },
+                { 1, 1, 0 },
+                { 1, 0, 1 },
+                { 0, 1, 1 }
+            }
+        );
+
+        pyramid.position = { 0, 0, 0};
+        pyramid.scale = {1, 1, 1};
+        
+        // this is important as it adds the shape to the vertices
+        pyramid.add(vertices);
+        shapes.push_back(pyramid);
 
         create_vertex_buffer();
 
@@ -50,14 +98,13 @@ int main() {
 
         // this is what axis is up
         glm::vec3 up = {0.0f, 1.0f, 0.0f};
-
         set_camera(camera_position, camera_target, up);
 
         create_command_buffers();
         create_sync_object();
 
         // main loop that stays open until the window closes
-        main_loop(cube);
+        main_loop(shapes);
 
         // destroy everything
         cleanup();

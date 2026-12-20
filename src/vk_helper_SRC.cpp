@@ -1037,17 +1037,16 @@ namespace vkhelper{
         return projection;
     }
 
-    void record_command_buffer(VkCommandBuffer command_buffer, uint32_t image_index, shape::Cube& cube){
-        VkCommandBufferBeginInfo being_info{};
-        being_info.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
-        
-        if (vkBeginCommandBuffer(command_buffer, &being_info) != VK_SUCCESS){
-            throw runtime_error("Failed to bgin recording command buffer");
+    void record_command_buffer(VkCommandBuffer command_buffer, uint32_t image_index, vector<shape::Shape>& shapes){
+        VkCommandBufferBeginInfo begin_info{};
+        begin_info.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
+
+        if (vkBeginCommandBuffer(command_buffer, &begin_info) != VK_SUCCESS){
+            throw runtime_error("Failed to begin recording command buffer");
         }
 
+        // clear values
         VkClearValue clear_values[2]{};
-
-        // colour attachment clear value
         clear_values[0].color = {
             0.0f,
             0.0f,
@@ -1055,10 +1054,9 @@ namespace vkhelper{
             1.0f
         };
 
-        // depth attachment clear value
         clear_values[1].depthStencil = {
-            1.0f, // depth
-            0 // stencil
+            1.0f,
+            0
         };
 
         // render pass
@@ -1066,24 +1064,32 @@ namespace vkhelper{
         render_pass_info.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
         render_pass_info.renderPass = render_pass;
         render_pass_info.framebuffer = swap_chain_framebuffers[image_index];
-        render_pass_info.renderArea.offset = {
-            0, 
-            0
+        render_pass_info.renderArea.offset = {0, 0};
+        render_pass_info.renderArea.extent = swap_chain_extent;
+        render_pass_info.clearValueCount   = 2;
+        render_pass_info.pClearValues      = clear_values;
+
+        vkCmdBeginRenderPass(
+            command_buffer,
+            &render_pass_info,
+            VK_SUBPASS_CONTENTS_INLINE
+        );
+
+        // bind graphics pipeline
+        vkCmdBindPipeline(
+            command_buffer,
+            VK_PIPELINE_BIND_POINT_GRAPHICS,
+            graphics_pipeline
+        );
+
+        // bind global vertex buffer
+        VkBuffer vertex_buffers[] = {
+            vertex_buffer
         };
 
-        render_pass_info.renderArea.extent = swap_chain_extent;
-
-        // there is now 2 attachmets
-        // 0 = colour
-        // 1 = depth
-        render_pass_info.clearValueCount = 2;
-        render_pass_info.pClearValues = clear_values;
-
-        vkCmdBeginRenderPass(command_buffer, &render_pass_info, VK_SUBPASS_CONTENTS_INLINE);
-        vkCmdBindPipeline(command_buffer, VK_PIPELINE_BIND_POINT_GRAPHICS, graphics_pipeline);
-
-        VkBuffer vertex_buffers[] = { vertex_buffer };
-        VkDeviceSize offsets[] = { 0 };
+        VkDeviceSize offsets[] = {
+            0
+        };
 
         vkCmdBindVertexBuffers(
             command_buffer,
@@ -1093,30 +1099,43 @@ namespace vkhelper{
             offsets
         );
 
+        // camera matrices
         glm::mat4 view = get_view_matrix();
         glm::mat4 projection = get_projection_matrix();
 
-        PushConstants push_constants = cube.get_push_constants(view, projection);
+        // render every shape
+        for (const shape::Shape& current_shape : shapes){
+            if (current_shape.vertex_count == 0){
+                continue;
+            }
 
-        vkCmdPushConstants(
-            command_buffer,
-            pipeline_layout,
-            VK_SHADER_STAGE_VERTEX_BIT,
-            0,
-            sizeof(PushConstants),
-            &push_constants
-        );
+            // calculate this shape's transformation
+            PushConstants push_constants = current_shape.get_push_constants(
+                view,
+                projection
+            );
 
-        vkCmdDraw(
-            command_buffer,
-            cube.vertex_count,
-            1,
-            cube.first_vertex,
-            0
-        );
+            // send transformation to vertex shader
+            vkCmdPushConstants(
+                command_buffer,
+                pipeline_layout,
+                VK_SHADER_STAGE_VERTEX_BIT,
+                0,
+                sizeof(PushConstants),
+                &push_constants
+            );
+
+            // draw this shape
+            vkCmdDraw(
+                command_buffer,
+                current_shape.vertex_count,
+                1,
+                current_shape.first_vertex,
+                0
+            );
+        }
 
         vkCmdEndRenderPass(command_buffer);
-
         if (vkEndCommandBuffer(command_buffer) != VK_SUCCESS){
             throw runtime_error("Failed to record command buffer");
         }
@@ -1128,7 +1147,7 @@ namespace vkhelper{
         up = up_;
     }
 
-    void draw_frame(shape::Cube& cube){
+    void draw_frame(vector<shape::Shape>& shapes){
         // wait for previoue frame
         vkWaitForFences(
             device,
@@ -1165,7 +1184,7 @@ namespace vkhelper{
         record_command_buffer(
             command_buffers[image_index],
             image_index,
-            cube
+            shapes
         );
 
         // prepare submission
@@ -1219,7 +1238,7 @@ namespace vkhelper{
         }
     }
 
-    void main_loop(shape::Cube& cube){
+    void main_loop(vector<shape::Shape>& shapes){
         double last_time = glfwGetTime();
 
         while (!glfwWindowShouldClose(window)){
@@ -1229,10 +1248,14 @@ namespace vkhelper{
             float delta_time = static_cast<float>(current_time - last_time);
             last_time = current_time;
 
-            cube.rotation.x += 0.7f * delta_time;
-            cube.rotation.y += 1.0f * delta_time;
+            // update every shape
+            for (shape::Shape& current_shape : shapes){
+                current_shape.rotation.x += 0.7f * delta_time;
+                current_shape.rotation.y += 1.0f * delta_time;
+            }
 
-            draw_frame(cube);
+            // render all shapes
+            draw_frame(shapes);
         }
 
         vkDeviceWaitIdle(device);
