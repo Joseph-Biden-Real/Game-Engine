@@ -7,10 +7,6 @@ using namespace std;
 using namespace vkhelper;
 using namespace shape;
 
-// the problem is that if anything is behing a vertex group the furthest forward vertex group "vanishes"
-// so there are no "solid" objects only "transparent"
-
-
 // window size
 constexpr uint32_t width  = 1920;
 constexpr uint32_t height = 1080;
