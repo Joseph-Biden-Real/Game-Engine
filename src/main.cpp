@@ -28,7 +28,9 @@ int main() {
         create_render_pass();
         create_graphics_pipeline(
             "C:\\Game-Engine\\built_shaders\\vert.spv", "C:\\Game-Engine\\built_shaders\\frag.spv"
-        );        create_framebuffers();
+        );      
+        
+        create_framebuffers();
         create_command_pool();
 
         // craete shapes
