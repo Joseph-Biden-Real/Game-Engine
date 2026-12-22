@@ -37,7 +37,7 @@ int main() {
         vector<Shape> shapes;
 
         // pyramid
-        Shape pyramid;
+        Mesh pyramid;
         pyramid.set(
             {
                 // front
@@ -71,20 +71,34 @@ int main() {
             },
             {
                 { 1, 0, 0, 1.0f },
-                { 0, 1, 0, 0.8f },
-                { 0, 0, 1, 0.6f },
-                { 1, 1, 0, 0.4f },
-                { 1, 0, 1, 0.2f },
+                { 0, 1, 0, 1.0f },
+                { 0, 0, 1, 1.0f },
+                { 1, 1, 0, 1.0f },
+                { 1, 0, 1, 1.0f },
                 { 0, 1, 1, 1.0f }
             }
         );
 
-        pyramid.position = { 0, 0, 0};
-        pyramid.scale = {1, 1, 1};
+        // pyramid.position = { 0, 0, 0};
+        // pyramid.scale = {1, 1, 1};
         
-        // this is important as it adds the shape to the vertices
-        pyramid.add(vertices);
-        shapes.push_back(pyramid);
+        // // this is important as it adds the shape to the vertices
+        // pyramid.add(vertices);
+        // shapes.push_back(pyramid);
+
+        Shape shape_1;
+        shape_1.set(pyramid);
+        shape_1.position = {2.5, 0, 0};
+        shape_1.scale = {1, 1, 1};
+        shape_1.add(vertices);
+        shapes.push_back(shape_1);
+
+        Shape shape_2;
+        shape_2.set(pyramid);
+        shape_2.position = {-2.5f, 0, 0};
+        shape_2.scale = {0.5f, 0.5f, 0.5f};
+        shape_2.add(vertices);
+        shapes.push_back(shape_2);
 
         create_vertex_buffer();
 

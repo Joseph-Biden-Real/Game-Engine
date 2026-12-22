@@ -5,6 +5,16 @@
 #include "vk_helper.hpp"
 
 namespace shape{
+    struct Mesh{
+        // mesh vertices
+        std::vector<vkhelper::Vertex> local_vertices;
+
+        void set(
+            const std::vector<glm::vec3>& positions,
+            const std::vector<glm::vec4>& colours
+        );
+    };
+
     struct Shape{
         // location of the shape
         uint32_t first_vertex = 0;
@@ -19,10 +29,7 @@ namespace shape{
         glm::vec3 scale = glm::vec3(1.0f);
 
         // set the geometry of the shape
-        void set(
-            const std::vector<glm::vec3>& positions,
-            const std::vector<glm::vec4>& colours
-        );
+        void set(const Mesh& mesh);
 
         // add the shape to the global vertex buffer
         void add(std::vector<vkhelper::Vertex>& verticees);
