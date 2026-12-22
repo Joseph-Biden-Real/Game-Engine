@@ -757,16 +757,23 @@ namespace vkhelper{
         colour_attribute.format = VK_FORMAT_R32G32B32A32_SFLOAT;
         colour_attribute.offset = offsetof(Vertex, r);
 
+        VkVertexInputAttributeDescription normal_attribute{};
+        normal_attribute.binding = 0;
+        normal_attribute.location = 2;
+        normal_attribute.format = VK_FORMAT_R32G32B32_SFLOAT;
+        normal_attribute.offset = offsetof(Vertex, nx);
+
         VkVertexInputAttributeDescription attribute_description[] = {
             position_attribute,
-            colour_attribute
+            colour_attribute,
+            normal_attribute
         };
 
         VkPipelineVertexInputStateCreateInfo vertex_input_info{};
         vertex_input_info.sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO;
         vertex_input_info.vertexBindingDescriptionCount = 1;
         vertex_input_info.pVertexBindingDescriptions = &binding_description;
-        vertex_input_info.vertexAttributeDescriptionCount = 2;
+        vertex_input_info.vertexAttributeDescriptionCount = 3;
         vertex_input_info.pVertexAttributeDescriptions = attribute_description;
 
         VkPipelineInputAssemblyStateCreateInfo input_assembly{};

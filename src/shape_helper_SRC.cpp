@@ -73,17 +73,13 @@ namespace shape{
 
     void Mesh::set(
         const vector<glm::vec3>& positions,
-        const vector<glm::vec4>& colours
+        const vector<glm::vec4>& colours,
+        const std::vector<glm::vec3>& normals
     ){
-        // every three vertices form a triangle
         if (positions.empty() || positions.size() % 3 != 0){
-            throw invalid_argument("Positions must contain complete triangle");
+            throw invalid_argument("Positions must contain complete triangles");
         }
 
-        // colours can be 
-        // 1 per the entire shape
-        // 1 per triangle
-        // 1 per vertex
         if (
             colours.size() != 1 &&
             colours.size() != positions.size() / 3 &&
@@ -92,22 +88,38 @@ namespace shape{
             throw invalid_argument("Invalid number of colours");
         }
 
-        local_vertices.clear();
+        // if (!normals.empty() && normals.size() != positions.size()){
+        //     throw invalid_argument("Invalid number of normals");
+        // }
 
-        // construct the vertices
+        local_vertices.clear();
         for (size_t i = 0; i < positions.size(); i++){
             glm::vec4 colour;
+
             if (colours.size() == 1){
-                // one for the shape
                 colour = colours[0];
             } else if (colours.size() == positions.size() / 3){
-                // one for triange
                 colour = colours[i / 3];
             } else {
-                // one for vertex
                 colour = colours[i];
             }
 
+            glm::vec3 normal;
+            if (!normals.empty()){
+                normal = glm::normalize(normals[i]);
+            } else {
+                // calculate the normal for this triangle
+                size_t triangle_start = (i / 3) * 3;
+
+                glm::vec3 edge1 = positions[triangle_start + 1] - positions[triangle_start];
+                glm::vec3 edge2 = positions[triangle_start + 2] - positions[triangle_start];
+
+                normal = glm::normalize(
+                    glm::cross(edge1, edge2)
+                );
+            }
+
+            // create and add the vertex
             local_vertices.push_back({
                 positions[i].x,
                 positions[i].y,
@@ -116,7 +128,11 @@ namespace shape{
                 colour.r,
                 colour.g,
                 colour.b,
-                colour.a
+                colour.a,
+
+                normal.x,
+                normal.y,
+                normal.z
             });
         }
     }

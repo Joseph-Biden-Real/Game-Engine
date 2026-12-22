@@ -79,13 +79,6 @@ int main() {
             }
         );
 
-        // pyramid.position = { 0, 0, 0};
-        // pyramid.scale = {1, 1, 1};
-        
-        // // this is important as it adds the shape to the vertices
-        // pyramid.add(vertices);
-        // shapes.push_back(pyramid);
-
         Shape pyramid_shape;
         pyramid_shape.set(pyramid);
         pyramid_shape.position = {2.5f, 0.0f, 0.0f};
@@ -123,7 +116,9 @@ int main() {
         cleanup();
     } catch (const exception& e){
         cerr << e.what() << "\n";
+        return EXIT_FAILURE;
     }
 
     cout << "Ended program" << endl;
+    return EXIT_SUCCESS;
 }

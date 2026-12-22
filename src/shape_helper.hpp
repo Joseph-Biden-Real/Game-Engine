@@ -11,7 +11,8 @@ namespace shape{
 
         void set(
             const std::vector<glm::vec3>& positions,
-            const std::vector<glm::vec4>& colours
+            const std::vector<glm::vec4>& colours,
+            const std::vector<glm::vec3>& normals = {}
         );
     };
 

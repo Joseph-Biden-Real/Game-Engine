@@ -65,15 +65,29 @@ namespace vkhelper{
 
     extern VkFence in_flight_fence;
 
+    extern VkDescriptorSetLayout descriptor_set_layout;
+    extern VkDescriptorPool descriptor_pool;
+    extern VkDescriptorSet descriptor_set;
+
+    extern VkBuffer lighting_uniform_buffer;
+    extern VkDeviceMemory lighting_uniform_buffer_memory;
+
     struct Vertex{
+        // position
         float x;
         float y;
         float z;
 
+        // colour
         float r;
         float g;
         float b;
         float a;
+
+        // normal
+        float nx;
+        float ny;
+        float nz;
     };
 
     // global vertices
@@ -86,6 +100,13 @@ namespace vkhelper{
 
     struct PushConstants{
         glm::mat4 mvp;
+    };
+
+    struct LightingUBO{
+        glm::vec4 light_position;
+        glm::vec4 light_direction;
+        glm::vec4 light_colour;
+        glm::vec4 light_parameters;
     };
 
     struct SwapChainSupportDetails{
