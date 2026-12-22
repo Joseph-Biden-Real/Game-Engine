@@ -1,4 +1,5 @@
 #include <vector>
+#include <stdexcept>
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 #include "vk_helper.hpp"
@@ -10,7 +11,7 @@ namespace shape{
     // sets the geometry of a shape
     void Shape::set(
         const vector<glm::vec3>& positions,
-        const vector<glm::vec3>& colours
+        const vector<glm::vec4>& colours
     ){
         // every three vertices form a triangle
         if (positions.empty() || positions.size() % 3 != 0){
@@ -33,7 +34,7 @@ namespace shape{
 
         // construct the vertices
         for (size_t i = 0; i < positions.size(); i++){
-            glm::vec3 colour;
+            glm::vec4 colour;
             if (colours.size() == 1){
                 // one for the shape
                 colour = colours[0];
@@ -52,7 +53,8 @@ namespace shape{
 
                 colour.r,
                 colour.g,
-                colour.b
+                colour.b,
+                colour.a
             });
         }
 

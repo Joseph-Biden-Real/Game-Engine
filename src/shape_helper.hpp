@@ -1,6 +1,5 @@
 #pragma once
 #include <vector>
-#include <stdexcept>
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 #include "vk_helper.hpp"
@@ -22,7 +21,7 @@ namespace shape{
         // set the geometry of the shape
         void set(
             const std::vector<glm::vec3>& positions,
-            const std::vector<glm::vec3>& colours
+            const std::vector<glm::vec4>& colours
         );
 
         // add the shape to the global vertex buffer

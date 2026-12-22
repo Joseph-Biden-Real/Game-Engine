@@ -754,7 +754,7 @@ namespace vkhelper{
         VkVertexInputAttributeDescription colour_attribute{};
         colour_attribute.binding = 0;
         colour_attribute.location = 1;
-        colour_attribute.format = VK_FORMAT_R32G32B32_SFLOAT;
+        colour_attribute.format = VK_FORMAT_R32G32B32A32_SFLOAT;
         colour_attribute.offset = offsetof(Vertex, r);
 
         VkVertexInputAttributeDescription attribute_description[] = {
@@ -820,7 +820,13 @@ namespace vkhelper{
 
         VkPipelineColorBlendAttachmentState colour_blend_attachment{};
         colour_blend_attachment.colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT;
-        colour_blend_attachment.blendEnable = VK_FALSE;
+        colour_blend_attachment.blendEnable = VK_TRUE;
+        colour_blend_attachment.srcColorBlendFactor = VK_BLEND_FACTOR_SRC_ALPHA;
+        colour_blend_attachment.dstColorBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
+        colour_blend_attachment.colorBlendOp = VK_BLEND_OP_ADD;
+        colour_blend_attachment.srcAlphaBlendFactor = VK_BLEND_FACTOR_ONE;
+        colour_blend_attachment.dstAlphaBlendFactor = VK_BLEND_FACTOR_ZERO;
+        colour_blend_attachment.alphaBlendOp = VK_BLEND_OP_ADD;
 
         VkPipelineColorBlendStateCreateInfo colour_blending{};
         colour_blending.sType = VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO;
