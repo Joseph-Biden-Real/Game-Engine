@@ -86,21 +86,22 @@ int main() {
         // pyramid.add(vertices);
         // shapes.push_back(pyramid);
 
-        Shape shape_1;
-        shape_1.set(pyramid);
-        shape_1.position = {2.5, 0, 0};
-        shape_1.scale = {1, 1, 1};
-        shape_1.add(vertices);
-        shapes.push_back(shape_1);
+        Shape pyramid_shape;
+        pyramid_shape.set(pyramid);
+        pyramid_shape.position = {2.5f, 0.0f, 0.0f};
+        shapes.push_back(pyramid_shape);
 
-        Shape shape_2;
-        shape_2.set(pyramid);
-        shape_2.position = {-2.5f, 0, 0};
-        shape_2.scale = {0.5f, 0.5f, 0.5f};
-        shape_2.add(vertices);
-        shapes.push_back(shape_2);
+        for (Shape& current : shapes){
+            current.add(vertices);
+        }
 
         create_vertex_buffer();
+
+        Shape new_shape;
+        new_shape.set(pyramid);
+        new_shape.position = {-2.5f, 0.0f, 0.0f};
+        new_shape.scale = glm::vec3(0.5f);
+        add_shape(shapes, new_shape);
 
         // this is the position of the camera in world space
         glm::vec3 camera_position = {0.0f, 0.0f, 5.0f};

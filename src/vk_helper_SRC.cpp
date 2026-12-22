@@ -968,18 +968,32 @@ namespace vkhelper{
         // wait for any execution on the GPU to finish
         vkDeviceWaitIdle(device);
 
-        // destroy the previous buffer
+        // destroy the old vertex buffer
         if (vertex_buffer != VK_NULL_HANDLE){
-            vkDestroyBuffer(device, vertex_buffer, nullptr);
+            vkDestroyBuffer(
+                device,
+                vertex_buffer,
+                nullptr
+            );
+
             vertex_buffer = VK_NULL_HANDLE;
         }
 
+        // free the old vertex buffer memory
         if (vertex_buffer_memory != VK_NULL_HANDLE){
-            vkFreeMemory(device, vertex_buffer_memory, nullptr);
+            vkFreeMemory(
+                device,
+                vertex_buffer_memory,
+                nullptr
+            );
+
             vertex_buffer_memory = VK_NULL_HANDLE;
         }
 
-        // create a new buffer with the updated vertices
+        // recreate the vertex buffer using the updated vertex list
+        if (!vertices.empty()){
+            create_vertex_buffer();
+        }
     }
 
     void create_command_buffers(){
@@ -1265,5 +1279,24 @@ namespace vkhelper{
         }
 
         vkDeviceWaitIdle(device);
+    }
+
+    void add_shape(
+        vector<shape::Shape>& shapes,
+        shape::Shape new_shape
+    ){
+        // check that the shape actually contains vertices
+        if (new_shape.local_vertices.empty()){
+            throw runtime_error("Cannot add a shape without vertices");
+        }
+
+        // add the shapes vertices to the global vertices
+        new_shape.add(vertices);
+
+        // add the shape to the scene
+        shapes.push_back(new_shape);
+
+        // update the GPU vertex buffer
+        update_vertex_buffer();
     }
 };

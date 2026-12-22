@@ -145,7 +145,10 @@ namespace vkhelper{
     void create_framebuffers();
     void create_command_pool();
     std::vector<Vertex> pull_vertices();
+
+    // there needs to be at least one vertex in the global vertices for the bufferto be created
     void create_vertex_buffer();
+
     void create_command_buffers();
     void create_sync_object();
     void draw_frame(std::vector<shape::Shape>& shapes);
@@ -159,6 +162,12 @@ namespace vkhelper{
 
     // this recreates the vertex buffer so that changes to global vertex list can be rendered
     void update_vertex_buffer();
+
+    // scene management
+    void add_shape(
+        std::vector<shape::Shape>& shapes,
+        shape::Shape new_shape
+    );
 };
 
 #endif
