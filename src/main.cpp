@@ -3,8 +3,10 @@
 #include <glm\glm.hpp>
 #include "vk_helper.hpp"
 #include "shape_helper.hpp"
+#include "lighting_helper.hpp"
 using namespace std;
 using namespace vkhelper;
+using namespace lighting;
 using namespace shape;
 
 // window size
@@ -22,6 +24,11 @@ int main() {
         pick_physical_device();
         find_queue_family();
         create_logical_device();
+
+        // lighting
+        create_descriptor_set_layout();
+        create_lighting_resources();
+
         create_swap_chain(height, width);
         create_image_views();
         create_depth_resources();
@@ -105,6 +112,29 @@ int main() {
         // this is what axis is up
         glm::vec3 up = {0.0f, 1.0f, 0.0f};
         set_camera(camera_position, camera_target, up);
+
+        
+        // create point light
+        lighting::Light main_light;
+        main_light.type = lighting::LightType::POINT;
+        main_light.position = glm::vec3(
+            0.0f,
+            0.0f,
+            3.0f
+        );
+
+        main_light.colour = glm::vec3(
+            1.0f,
+            1.0f,
+            1.0f  
+        );
+
+        main_light.intensity = 1.0f;
+        main_light.constant = 1.0f;
+        main_light.linear = 0.09f;
+        main_light.quadratic = 0.032f;
+
+        update_lighting_buffer(main_light);
 
         create_command_buffers();
         create_sync_object();

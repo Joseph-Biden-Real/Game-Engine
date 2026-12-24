@@ -72,6 +72,13 @@ namespace vkhelper{
 
     VkFence in_flight_fence;
 
+    VkDescriptorSetLayout descriptor_set_layout = VK_NULL_HANDLE;
+    VkDescriptorPool descriptor_pool = VK_NULL_HANDLE;
+    VkDescriptorSet descriptor_set = VK_NULL_HANDLE;
+
+    VkBuffer lighting_uniform_buffer = VK_NULL_HANDLE;
+    VkDeviceMemory lighting_uniform_buffer_memory = VK_NULL_HANDLE;
+
     glm::vec3 camera_position = glm::vec3(0.0f);
     glm::vec3 camera_target = glm::vec3(0.0f);
     glm::vec3 up = glm::vec3(0.0f);
@@ -105,6 +112,14 @@ namespace vkhelper{
     }
 
     void cleanup(){
+        // lighting resources
+        vkDestroyDescriptorPool(device, descriptor_pool, nullptr);
+
+        vkDestroyBuffer(device, lighting_uniform_buffer, nullptr);
+        vkFreeMemory(device, lighting_uniform_buffer_memory, nullptr);
+
+        vkDestroyDescriptorSetLayout(device, descriptor_set_layout, nullptr);
+
         // vertex buffers
         vkDestroyBuffer(device, vertex_buffer, nullptr);
         vkFreeMemory(device, vertex_buffer_memory, nullptr);
@@ -343,7 +358,17 @@ namespace vkhelper{
         );
 
         for (uint32_t i = 0; i < queue_family_count; i++){
-            if (queue_families[i].queueFlags & VK_QUEUE_GRAPHICS_BIT){
+            VkBool32 present_support = false;
+            vkGetPhysicalDeviceSurfaceSupportKHR(
+                physical_device,
+                i,
+                surface,
+                &present_support
+            );
+
+            if (
+                (queue_families[i].queueFlags & VK_QUEUE_GRAPHICS_BIT) && present_support
+            ){
                 graphics_queue_family = i;
                 return;
             }
@@ -848,7 +873,12 @@ namespace vkhelper{
 
         VkPipelineLayoutCreateInfo pipeline_layout_info{};
         pipeline_layout_info.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
-        pipeline_layout_info.setLayoutCount = 0;
+        
+        // connect lighting descriptor layout
+        pipeline_layout_info.setLayoutCount = 1;
+        pipeline_layout_info.pSetLayouts = &descriptor_set_layout;
+
+        // push constants
         pipeline_layout_info.pushConstantRangeCount = 1;
         pipeline_layout_info.pPushConstantRanges = &push_constant_range;
 
@@ -1109,6 +1139,19 @@ namespace vkhelper{
             graphics_pipeline
         );
 
+
+        // bind lighting descriptor set
+        vkCmdBindDescriptorSets(
+            command_buffer,
+            VK_PIPELINE_BIND_POINT_GRAPHICS,
+            pipeline_layout,
+            0,
+            1,
+            &descriptor_set,
+            0,
+            nullptr
+        );
+
         // bind global vertex buffer
         VkBuffer vertex_buffers[] = {
             vertex_buffer
@@ -1184,24 +1227,32 @@ namespace vkhelper{
             UINT64_MAX
         );
 
-        // reset the fence
-        vkResetFences(device, 1, &in_flight_fence);
-
-        // get an image from the swap chain
         uint32_t image_index;
-
         VkResult result = vkAcquireNextImageKHR(
             device,
-            swap_chain, 
-            UINT64_MAX, 
-            image_available_semaphore, 
-            VK_NULL_HANDLE, 
+            swap_chain,
+            UINT64_MAX,
+            image_available_semaphore,
+            VK_NULL_HANDLE,
             &image_index
         );
 
-        if (result != VK_SUCCESS){
+        if (result == VK_ERROR_OUT_OF_DATE_KHR){
+            return;
+        }
+
+        if (
+            result != VK_SUCCESS && 
+            result != VK_SUBOPTIMAL_KHR
+        ){
             throw runtime_error("Failed to acquire swapchain image");
         }
+
+        vkResetFences(
+            device,
+            1,
+            &in_flight_fence
+        );
 
         vkResetCommandBuffer(
             command_buffers[image_index],
@@ -1305,5 +1356,200 @@ namespace vkhelper{
 
         // update the GPU vertex buffer
         update_vertex_buffer();
+    }
+
+    void create_descriptor_set_layout(){
+        VkDescriptorSetLayoutBinding lighting_binding{};
+        lighting_binding.binding = 0;
+        lighting_binding.descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
+        lighting_binding.descriptorCount = 1;
+        lighting_binding.stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT;
+        lighting_binding.pImmutableSamplers = nullptr;
+
+        VkDescriptorSetLayoutCreateInfo layout_info{};
+        layout_info.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
+        layout_info.bindingCount = 1;
+        layout_info.pBindings = &lighting_binding;
+
+        if (
+            vkCreateDescriptorSetLayout(
+                device,
+                &layout_info,
+                nullptr,
+                &descriptor_set_layout
+            ) != VK_SUCCESS
+        ){
+            throw runtime_error("Failed to create descriptor set layout");
+        }
+    }
+
+    void create_lighting_resources(){
+        VkDeviceSize buffer_size = sizeof(LightingUBO);
+
+        // create buffer
+        VkBufferCreateInfo buffer_info{};
+        buffer_info.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
+        buffer_info.size = buffer_size;
+        buffer_info.usage = VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT;
+        buffer_info.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
+
+        if (
+            vkCreateBuffer(
+                device,
+                &buffer_info,
+                nullptr,
+                &lighting_uniform_buffer
+            ) != VK_SUCCESS
+        ){
+            throw runtime_error("Failed to create lighting buffer");
+        }
+
+        // memory requirements
+        VkMemoryRequirements mem_requirements{};
+        vkGetBufferMemoryRequirements(
+            device,
+            lighting_uniform_buffer,
+            &mem_requirements
+        );
+
+        // allocate memory
+        VkMemoryAllocateInfo alloc_info{};
+        alloc_info.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
+        alloc_info.allocationSize = mem_requirements.size;
+        alloc_info.memoryTypeIndex = find_memory_type(
+            mem_requirements.memoryTypeBits,
+            VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT
+        );
+
+        if (
+            vkAllocateMemory(
+                device,
+                &alloc_info,
+                nullptr,
+                &lighting_uniform_buffer_memory
+            ) != VK_SUCCESS
+        ){
+            throw runtime_error("Failed to allocate lighting buffer memory");
+        }
+
+        // bind memory
+        if (
+            vkBindBufferMemory(
+                device,
+                lighting_uniform_buffer,
+                lighting_uniform_buffer_memory,
+                0
+            ) != VK_SUCCESS
+        ){
+            throw runtime_error("Failed to bind lighting buffer memory");
+        }
+
+        // create descriptor pool
+        VkDescriptorPoolSize pool_size{};
+        pool_size.type = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
+        pool_size.descriptorCount = 1;
+        
+        VkDescriptorPoolCreateInfo pool_info{};
+        pool_info.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
+        pool_info.poolSizeCount = 1;
+        pool_info.pPoolSizes = &pool_size;
+        pool_info.maxSets = 1;
+
+        if (
+            vkCreateDescriptorPool(
+                device,
+                &pool_info,
+                nullptr,
+                &descriptor_pool
+            ) != VK_SUCCESS
+        ){
+            throw runtime_error("Failed to create descriptor pool");
+        }
+
+        // allocate descriptor set
+        VkDescriptorSetAllocateInfo set_info{};
+        set_info.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
+        set_info.descriptorPool = descriptor_pool;
+        set_info.descriptorSetCount = 1;
+        set_info.pSetLayouts = &descriptor_set_layout;
+
+        if (
+            vkAllocateDescriptorSets(
+                device,
+                &set_info,
+                &descriptor_set 
+            ) != VK_SUCCESS
+        ){
+            throw runtime_error("Failed to allocate descriptor set");
+        }
+
+        // connect descriptor to uniform buffer
+        VkDescriptorBufferInfo buffer_descriptor{};
+        buffer_descriptor.buffer = lighting_uniform_buffer;
+        buffer_descriptor.offset = 0;
+        buffer_descriptor.range = sizeof(LightingUBO);
+        
+        VkWriteDescriptorSet descriptor_write{};
+        descriptor_write.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+        descriptor_write.dstSet = descriptor_set;
+        descriptor_write.dstBinding = 0;
+        descriptor_write.dstArrayElement = 0;
+        descriptor_write.descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
+        descriptor_write.descriptorCount = 1;
+        descriptor_write.pBufferInfo = &buffer_descriptor;
+
+        vkUpdateDescriptorSets(
+            device,
+            1,
+            &descriptor_write,
+            0,
+            nullptr
+        );
+    }
+
+    void update_lighting_buffer(const lighting::Light& light){
+        LightingUBO lighting_data{};
+        lighting_data.light_position = glm::vec4(
+            light.position,
+            1.0f
+        );
+
+        lighting_data.light_colour = glm::vec4(
+            light.colour,
+            1.0f  
+        );
+
+        lighting_data.light_parameters = glm::vec4(
+            light.intensity,
+            light.constant,
+            light.linear,
+            light.quadratic
+        );
+
+        lighting_data.camera_position = glm::vec4(
+            camera_position,
+            1.0f
+        );
+
+        void* data = nullptr;
+        vkMapMemory(
+            device,
+            lighting_uniform_buffer_memory,
+            0,
+            sizeof(LightingUBO),
+            0,
+            &data
+        );
+
+        memcpy(
+            data,
+            &lighting_data,
+            sizeof(LightingUBO)
+        );
+
+        vkUnmapMemory(
+            device,
+            lighting_uniform_buffer_memory
+        );
     }
 };

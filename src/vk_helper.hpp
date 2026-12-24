@@ -6,6 +6,7 @@
 #include <vector>
 #include <glm/glm.hpp>
 #include <string>
+#include "lighting_helper.hpp"
 
 // forward declaration
 namespace shape{
@@ -100,13 +101,19 @@ namespace vkhelper{
 
     struct PushConstants{
         glm::mat4 mvp;
+        glm::mat4 model;
     };
 
     struct LightingUBO{
         glm::vec4 light_position;
-        glm::vec4 light_direction;
         glm::vec4 light_colour;
+
+        // x = intensity
+        // y = constant attenuation
+        // z = linear attenuation
+        // w = quadratic attenuation
         glm::vec4 light_parameters;
+        glm::vec4 camera_position;
     };
 
     struct SwapChainSupportDetails{
@@ -189,6 +196,11 @@ namespace vkhelper{
         std::vector<shape::Shape>& shapes,
         shape::Shape new_shape
     );
+
+    // lighting
+    void create_descriptor_set_layout();
+    void create_lighting_resources();
+    void update_lighting_buffer(const lighting::Light& light);
 };
 
 #endif

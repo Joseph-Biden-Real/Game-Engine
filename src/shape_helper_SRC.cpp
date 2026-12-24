@@ -66,6 +66,7 @@ namespace shape{
 
         // calculate MVP
         PushConstants result{};
+        result.model = model;
         result.mvp = projection * view * model;
 
         return result;
@@ -88,9 +89,9 @@ namespace shape{
             throw invalid_argument("Invalid number of colours");
         }
 
-        // if (!normals.empty() && normals.size() != positions.size()){
-        //     throw invalid_argument("Invalid number of normals");
-        // }
+        if (!normals.empty() && normals.size() != positions.size()){
+            throw invalid_argument("Invalid number of normals");
+        }
 
         local_vertices.clear();
         for (size_t i = 0; i < positions.size(); i++){
