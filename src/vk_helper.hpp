@@ -6,6 +6,7 @@
 #include <vector>
 #include <glm/glm.hpp>
 #include <string>
+#include <functional>
 #include "lighting_helper.hpp"
 
 // forward declaration
@@ -137,7 +138,11 @@ namespace vkhelper{
     void cleanup();
     
     // main loop that the window does
-    void main_loop(std::vector<shape::Shape>& shapes);
+    // this uses a call back so that the actual frame to frame function can be determined by the caller
+    void main_loop(
+        std::vector<shape::Shape>& shapes,
+        const std::function<void(float)>& update
+    );
 
     // create the vulkan instance
     void create_instance();

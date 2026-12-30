@@ -37,6 +37,7 @@ add_executable(VulkanTest
     src/main.cpp
     src/vk_helper_SRC.cpp
     src/shape_helper_SRC.cpp
+    src/general_helper_SRC.cpp
 )
 
 target_link_libraries(VulkanTest PRIVATE

@@ -9,6 +9,7 @@
 #include <string>
 #include <fstream>
 #include <cstring>
+#include <functional>
 
 using namespace std;
 
@@ -1316,26 +1317,34 @@ namespace vkhelper{
         }
     }
 
-    void main_loop(vector<shape::Shape>& shapes){
+    void main_loop(
+        vector<shape::Shape>& shapes,
+        const function<void(float)>& update
+    ){
         double last_time = glfwGetTime();
 
         while (!glfwWindowShouldClose(window)){
+            // handle the window events
             glfwPollEvents();
 
+            // calculate delta time
             double current_time = glfwGetTime();
-            float delta_time = static_cast<float>(current_time - last_time);
+            float delta = static_cast<float>(
+                current_time - last_time
+            );
+
             last_time = current_time;
 
-            // update every shape
-            for (shape::Shape& current_shape : shapes){
-                current_shape.rotation.x += 0.7f * delta_time;
-                current_shape.rotation.y += 1.0f * delta_time;
+            // execute callre defined frame activities
+            if (update){
+                update(delta);
             }
 
             // render all shapes
             draw_frame(shapes);
         }
 
+        // wait for GPU operatrions to finish
         vkDeviceWaitIdle(device);
     }
 

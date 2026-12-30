@@ -140,7 +140,16 @@ int main() {
         create_sync_object();
 
         // main loop that stays open until the window closes
-        main_loop(shapes);
+        main_loop(
+            shapes,
+            [&](float delta){
+                // rotate every shape
+                for (Shape& current_shape : shapes){
+                    current_shape.rotation.x += 0.7f * delta;
+                    current_shape.rotation.y += 1.0f * delta;
+                }
+            }
+        );
 
         // destroy everything
         cleanup();
