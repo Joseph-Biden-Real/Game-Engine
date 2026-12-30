@@ -139,9 +139,11 @@ namespace vkhelper{
     
     // main loop that the window does
     // this uses a call back so that the actual frame to frame function can be determined by the caller
+    // render handles render preperations e.g. lighting updates
     void main_loop(
         std::vector<shape::Shape>& shapes,
-        const std::function<void(float)>& update
+        const std::function<void(float)>& update,
+        const std::function<void()>& render
     );
 
     // create the vulkan instance

@@ -148,6 +148,9 @@ int main() {
                     current_shape.rotation.x += 0.7f * delta;
                     current_shape.rotation.y += 1.0f * delta;
                 }
+            },
+            [&](){
+                
             }
         );
 

@@ -1319,7 +1319,8 @@ namespace vkhelper{
 
     void main_loop(
         vector<shape::Shape>& shapes,
-        const function<void(float)>& update
+        const function<void(float)>& update,
+        const function<void()>& render
     ){
         double last_time = glfwGetTime();
 
@@ -1338,6 +1339,11 @@ namespace vkhelper{
             // execute callre defined frame activities
             if (update){
                 update(delta);
+            }
+
+            // prepare rendering
+            if (render){
+                render();
             }
 
             // render all shapes
